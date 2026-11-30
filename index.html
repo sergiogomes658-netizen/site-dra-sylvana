@@ -726,6 +726,21 @@ document.querySelectorAll('.fs').forEach(sec=>{
 /* ---------- NA PRATICA: horizontal ---------- */
 (function(){
   const track=document.getElementById('pTrack');
+  /* celular: carrossel anda sozinho; quando a pessoa mexe, para; 2s depois de soltar volta a andar */
+  if(PLAY){
+    const orig=[...track.children];orig.forEach(n=>{const c=n.cloneNode(true);c.setAttribute('aria-hidden','true');track.appendChild(c)});
+    const first=orig[0],clone=track.children[orig.length];const loopW=()=>clone.offsetLeft-first.offsetLeft;
+    let auto=true,vis=false,pos=0,last=0,timer=null;
+    const free=()=>{track.style.scrollSnapType='none'};free();
+    const stop=()=>{auto=false;clearTimeout(timer);track.style.scrollSnapType='x mandatory'};
+    const later=()=>{clearTimeout(timer);timer=setTimeout(()=>{pos=track.scrollLeft;if(pos>=loopW())pos-=loopW();free();track.scrollLeft=pos;auto=true},2000)};
+    track.addEventListener('touchstart',stop,{passive:true});track.addEventListener('pointerdown',stop);
+    track.addEventListener('touchend',later,{passive:true});track.addEventListener('pointerup',later);
+    track.addEventListener('scroll',()=>{if(!auto)later()},{passive:true});
+    (function step(t){const dt=last?Math.min(50,t-last):16;last=t;
+      const R=track.getBoundingClientRect();vis=R.bottom>0&&R.top<innerHeight;if(auto&&vis){pos+=dt*.045;const L=loopW();if(L>0&&pos>=L)pos-=L;track.scrollLeft=pos;}
+      requestAnimationFrame(step)})(0);
+  }
   const dist=()=>track.scrollWidth-innerWidth+innerWidth*.05;
   if(!PLAY)gsap.to(track,{x:()=>-dist(),ease:'none',scrollTrigger:{trigger:'#pratica',start:'top top',end:()=>'+='+dist(),pin:'#pratica .pin',scrub:1,invalidateOnRefresh:true}});
   track.querySelectorAll('video').forEach(v=>{ScrollTrigger.create({trigger:'#pratica',start:'top bottom',end:'bottom top',onToggle:s=>s.isActive?v.play().catch(()=>{}):v.pause()});});
