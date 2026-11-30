@@ -303,6 +303,10 @@ html.lk,html.lk body{overflow:hidden;overscroll-behavior:none}
 #swipe{position:fixed;left:50%;bottom:calc(3.5vh + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;align-items:center;gap:.5rem;font:600 .66rem/1 var(--sans,sans-serif);letter-spacing:.25em;text-transform:uppercase;color:#b0283a;opacity:0;pointer-events:none;transition:opacity .5s}
 #swipe.on{opacity:.85}#swipe i{width:1px;height:34px;background:linear-gradient(#b0283a,transparent);animation:sw 1.4s ease-in-out infinite}
 @keyframes sw{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+.nohero #heroCanvas{display:none!important}
+.nohero #hero .giant{transform:translateY(-62%)}
+.nohero #hero .meta .label{display:block;margin-bottom:1.4rem}
 </style>
 </head>
 <body class="locked">
@@ -548,7 +552,10 @@ let lenis=null;
 try{lenis=new Lenis({lerp:.085});lenis.on('scroll',ScrollTrigger.update);gsap.ticker.add(t=>lenis.raf(t*1000));gsap.ticker.lagSmoothing(0);lenis.stop();}catch(e){}
 /* No celular as animacoes nao andam com o dedo: quando a secao chega no topo a tela trava,
    a animacao toca sozinha e depois libera a rolagem. No computador continua tudo no scroll. */
-const PLAY=matchMedia('(max-aspect-ratio: 1/1)').matches||matchMedia('(hover:none) and (pointer:coarse)').matches;
+const PLAY=!/[?&]scroll/.test(location.search)&&(matchMedia('(max-aspect-ratio: 1/1)').matches||matchMedia('(hover:none) and (pointer:coarse)').matches);
+/* no celular o topo nao mostra a corredora recortada: so o titulo, o nome e o botao */
+const NOHERO=matchMedia('(max-width:900px)').matches||matchMedia('(max-aspect-ratio: 1/1)').matches;
+if(NOHERO)document.documentElement.classList.add('nohero');
 if(PLAY)document.documentElement.classList.add('play');
 let _locked=false,_skipFn=null;document.addEventListener('click',e=>{if(e.target&&e.target.id==='skip'&&_skipFn)_skipFn()});
 addEventListener('touchmove',e=>{if(_locked)e.preventDefault()},{passive:false});addEventListener('wheel',e=>{if(_locked)e.preventDefault()},{passive:false});
@@ -593,7 +600,7 @@ function scrubber(v,smooth){
 }
 
 /* ---------- HERO: video com transparencia (cor em cima, mascara embaixo) desenhado via WebGL ---------- */
-const heroVid=document.createElement('video');heroVid.src='assets/hero.mp4';heroVid.muted=true;heroVid.playsInline=true;heroVid.preload='auto';heroVid.crossOrigin='anonymous';
+const heroVid=document.createElement('video');if(!NOHERO)heroVid.src='assets/hero.mp4';heroVid.muted=true;heroVid.playsInline=true;heroVid.preload='auto';heroVid.crossOrigin='anonymous';
 const hc=document.getElementById('heroCanvas');
 (function(){
   const gl=hc.getContext('webgl',{premultipliedAlpha:true,alpha:true});
@@ -632,7 +639,7 @@ function heroTick(ts){
 requestAnimationFrame(heroTick);
 
 /* ---------- ABERTURA: desenha o coracao, bate tum-tum ... tum-tum e expande ---------- */
-let heroReady=false;heroVid.addEventListener('canplaythrough',()=>heroReady=true,{once:true});heroVid.load();
+let heroReady=NOHERO;if(!NOHERO){heroVid.addEventListener('canplaythrough',()=>heroReady=true,{once:true});heroVid.load();}
 (function(){
   const path=document.getElementById('preHeartPath'),L=path.getTotalLength();
   path.style.strokeDasharray=L;path.style.strokeDashoffset=L;
@@ -669,7 +676,7 @@ const heroTL=gsap.timeline({paused:true})
   .to('#hero .stage',{clipPath:'inset(6% 4% 6% 4% round 24px)',duration:.3,ease:'power2.in'},.7);
 if(!PLAY){ScrollTrigger.create({trigger:'#hero',start:'top top',end:'bottom bottom',scrub:true,onUpdate:s=>{heroScroll=s.progress}});
   ScrollTrigger.create({trigger:'#hero',start:'top top',end:'bottom bottom',scrub:1,animation:heroTL});}
-else{window._heroGo=seq(document.getElementById('hero'),{dur:5,update:p=>{const q=Math.max(0,(p-.25)/.75);heroScroll=Math.max(.021,q)*(p>.25?1:0);heroTL.progress(q)}});}
+else if(!NOHERO){window._heroGo=seq(document.getElementById('hero'),{dur:5,update:p=>{const q=Math.max(0,(p-.25)/.75);heroScroll=Math.max(.021,q)*(p>.25?1:0);heroTL.progress(q)}});}
 
 /* ---------- MANIFESTO: palavra por palavra ---------- */
 (function(){const el=document.getElementById('manif');const parts=[];el.childNodes.forEach(n=>{if(n.nodeType===3)n.textContent.split(/\s+/).filter(Boolean).forEach(w=>parts.push(`<span class="w">${w}</span>`));else parts.push(`<em>${n.textContent.split(/\s+/).filter(Boolean).map(w=>`<span class="w">${w}</span>`).join(' ')}</em>`)});el.innerHTML=parts.join(' ');
