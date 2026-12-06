@@ -591,7 +591,10 @@ document.querySelectorAll('.mag').forEach(b=>{
 });
 
 /* ---------- video controlado pelo scroll ---------- */
+/* carrega o video inteiro na memoria (blob) pra o scroll conseguir avancar quadro a quadro em qualquer servidor */
+function blobify(v){const u=v.getAttribute('src')||v.src;if(!u||u.startsWith('blob:'))return;fetch(u).then(r=>r.ok?r.blob():null).then(b=>{if(!b)return;const t=v.currentTime;v.src=URL.createObjectURL(b);v.addEventListener('loadedmetadata',()=>{try{v.currentTime=t}catch(e){}},{once:true})}).catch(()=>{})}
 function scrubber(v,smooth){
+  blobify(v);
   let target=0,cur=0,ready=false;const k=smooth||.16;
   v.addEventListener('loadedmetadata',()=>{ready=true});if(v.readyState>=1)ready=true;
   addEventListener('touchstart',()=>{v.play().then(()=>v.pause()).catch(()=>{})},{once:true,passive:true});
