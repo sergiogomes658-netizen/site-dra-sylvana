@@ -554,7 +554,7 @@ try{lenis=new Lenis({lerp:.085});lenis.on('scroll',ScrollTrigger.update);gsap.ti
    a animacao toca sozinha e depois libera a rolagem. No computador continua tudo no scroll. */
 const PLAY=!/[?&]scroll/.test(location.search)&&(matchMedia('(max-aspect-ratio: 1/1)').matches||matchMedia('(hover:none) and (pointer:coarse)').matches);
 /* no celular o topo nao mostra a corredora recortada: so o titulo, o nome e o botao */
-const NOHERO=matchMedia('(max-width:900px)').matches||matchMedia('(max-aspect-ratio: 1/1)').matches;
+const NOHERO=true; /* corredora do site antigo removida no PC e no celular */
 if(NOHERO)document.documentElement.classList.add('nohero');
 if(PLAY)document.documentElement.classList.add('play');
 let _locked=false,_skipFn=null;document.addEventListener('click',e=>{if(e.target&&e.target.id==='skip'&&_skipFn)_skipFn()});
