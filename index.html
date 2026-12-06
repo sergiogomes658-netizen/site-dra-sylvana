@@ -333,7 +333,7 @@ html.lk,html.lk body{overflow:hidden;overscroll-behavior:none}
 </nav>
 
 <!-- HERO: ela recortada correndo na frente, titulo gigante atras -->
-<button id="skip">Pular ›</button><div id="swipe"><span>Role</span><i></i></div>
+<button id="skip">Pular animação ›</button><div id="swipe"><span>Role</span><i></i></div>
 <section id="hero">
   <div class="stage">
     <div class="g3d" id="giant3d" style="position:absolute;inset:0;transform-style:preserve-3d;pointer-events:none"><div class="giant" id="giant"><span class="row" data-split>Movimento</span><span class="row it" data-split>é vida.</span></div></div>
@@ -537,7 +537,6 @@ html.lk,html.lk body{overflow:hidden;overscroll-behavior:none}
   </div>
 </footer>
 
-<a class="wa" id="wa" href="https://wa.me/5561995767909?text=Ol%C3%A1%2C%20Vim%20pelo%20site%20da%20Dra.%20Sylvana%20e%20gostaria%20de%20agendar%20uma%20consulta%2C%20por%20favor!" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 32 32"><path d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.7c-2 0-4-.5-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.7 10.7 0 1 1 16 26.7zm5.9-8c-.3-.2-1.9-1-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.2-.7.1a8.8 8.8 0 0 1-4.4-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.2-1.2 2.9s1.2 3.4 1.4 3.6c.2.2 2.4 3.7 5.9 5.2 2.2.9 3 1 4.1.8.7-.1 1.9-.8 2.2-1.5.3-.8.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg></a>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
@@ -665,7 +664,7 @@ function openSite(){
     .to(giantRows.map(r=>[...r]).flat(),{yPercent:0,opacity:1,duration:1.3,stagger:.03,ease:'expo.out'},'-=.3')
     .to('#heroCanvas',{yPercent:0,opacity:1,duration:1.6,ease:'expo.out'},'-=1.3')
     .to(['#heroMeta','#heroSide'],{opacity:1,y:0,duration:1,stagger:.1,ease:'expo.out'},'-=1.1')
-    .add(()=>{document.body.classList.remove('locked');document.getElementById('pre').remove();if(lenis)lenis.start();document.getElementById('wa').classList.add('on');if(window._heroGo)setTimeout(window._heroGo,900);});
+    .add(()=>{document.body.classList.remove('locked');document.getElementById('pre').remove();if(lenis)lenis.start();if(window._heroGo)setTimeout(window._heroGo,900);});
 }
 
 /* relevo 3D: o titulo inclina com o mouse */
@@ -729,19 +728,21 @@ document.querySelectorAll('.fs').forEach(sec=>{
 /* ---------- NA PRATICA: horizontal ---------- */
 (function(){
   const track=document.getElementById('pTrack');
-  /* celular: carrossel anda sozinho; quando a pessoa mexe, para; 2s depois de soltar volta a andar */
+  /* celular: carrossel ja esta andando antes de chegar; a pessoa pode arrastar e, ao soltar, ele continua andando */
   if(PLAY){
     const orig=[...track.children];orig.forEach(n=>{const c=n.cloneNode(true);c.setAttribute('aria-hidden','true');track.appendChild(c)});
     const first=orig[0],clone=track.children[orig.length];const loopW=()=>clone.offsetLeft-first.offsetLeft;
-    let auto=true,vis=false,pos=0,last=0,timer=null;
-    const free=()=>{track.style.scrollSnapType='none'};free();
-    const stop=()=>{auto=false;clearTimeout(timer);track.style.scrollSnapType='x mandatory'};
-    const later=()=>{clearTimeout(timer);timer=setTimeout(()=>{pos=track.scrollLeft;if(pos>=loopW())pos-=loopW();free();track.scrollLeft=pos;auto=true},2000)};
-    track.addEventListener('touchstart',stop,{passive:true});track.addEventListener('pointerdown',stop);
-    track.addEventListener('touchend',later,{passive:true});track.addEventListener('pointerup',later);
-    track.addEventListener('scroll',()=>{if(!auto)later()},{passive:true});
+    let auto=true,touching=false,pos=0,last=0,timer=null;
+    track.style.scrollSnapType='none';
+    const resume=()=>{pos=track.scrollLeft;const L=loopW();if(L>0){while(pos>=L)pos-=L;while(pos<0)pos+=L}track.scrollLeft=pos;auto=true};
+    const settle=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(!touching)resume()},120)};
+    const down=()=>{touching=true;auto=false;clearTimeout(timer)};
+    const up=()=>{touching=false;settle()};
+    track.addEventListener('touchstart',down,{passive:true});track.addEventListener('pointerdown',down);
+    track.addEventListener('touchend',up,{passive:true});track.addEventListener('touchcancel',up,{passive:true});track.addEventListener('pointerup',up);
+    track.addEventListener('scroll',()=>{if(!auto&&!touching)settle()},{passive:true});
     (function step(t){const dt=last?Math.min(50,t-last):16;last=t;
-      const R=track.getBoundingClientRect();vis=R.bottom>0&&R.top<innerHeight;if(auto&&vis){pos+=dt*.045;const L=loopW();if(L>0&&pos>=L)pos-=L;track.scrollLeft=pos;}
+      if(auto){pos+=dt*.1;const L=loopW();if(L>0&&pos>=L)pos-=L;track.scrollLeft=pos;}
       requestAnimationFrame(step)})(0);
   }
   const dist=()=>track.scrollWidth-innerWidth+innerWidth*.05;
